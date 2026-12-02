@@ -15,9 +15,12 @@ function fakeDraftEndpoints(): void
         'https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages/draft-id/attachments' => Http::response(['id' => 'attachment-id'], 201),
         'https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages/draft-id/send' => Http::response(null, 202),
         'https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages/sent-id/permanentDelete' => Http::response(null, 204),
-        'https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages?*' => Http::response(['value' => [
-            ['id' => 'draft-id', 'isDraft' => true],
+        'https://graph.microsoft.com/v1.0/users/taylor@laravel.com/mailFolders/sentitems/messages?*' => Http::response(['value' => [
             ['id' => 'sent-id', 'isDraft' => false],
+        ]]),
+        // What a mailbox-wide search would find first when the sender also received the mail.
+        'https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages?*' => Http::response(['value' => [
+            ['id' => 'inbox-copy', 'isDraft' => false],
         ]]),
         'https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages' => Http::response(['id' => 'draft-id', 'internetMessageId' => '<message-id@innoge.de>'], 201),
         'https://upload.example.com/*' => Http::response(['id' => 'attachment-id'], 201),
@@ -48,7 +51,8 @@ it('sends large mails via a draft with an upload session', function () {
         ->and($urls)->toContain('POST https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages/draft-id/attachments')
         ->and($urls)->toContain('POST https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages/draft-id/send')
         ->and($urls)->toContain('POST https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages/sent-id/permanentDelete')
-        ->and($urls)->not->toContain('POST https://graph.microsoft.com/v1.0/users/taylor@laravel.com/sendMail');
+        ->and($urls)->not->toContain('POST https://graph.microsoft.com/v1.0/users/taylor@laravel.com/sendMail')
+        ->and($urls)->not->toContain('POST https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages/inbox-copy/permanentDelete');
 
     expect(array_search('POST https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages/sent-id/permanentDelete', $urls))
         ->toBeGreaterThan(array_search('POST https://graph.microsoft.com/v1.0/users/taylor@laravel.com/messages/draft-id/send', $urls));
