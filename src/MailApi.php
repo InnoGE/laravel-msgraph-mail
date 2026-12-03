@@ -48,7 +48,8 @@ class MailApi
     public function findSentMessageId(string $from, string $internetMessageId): ?string
     {
         $messages = $this->client->request()
-            ->get($this->client->path('users', $from, 'messages'), [
+            // Only Sent Items: a copy the sender also received carries the same internetMessageId.
+            ->get($this->client->path('users', $from, 'mailFolders', 'sentitems', 'messages'), [
                 '$filter' => "internetMessageId eq '".Str::replace("'", "''", $internetMessageId)."'",
                 '$select' => 'id,isDraft',
                 '$top' => '5',
