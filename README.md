@@ -11,6 +11,7 @@
 
 - [Introduction](#introduction)
 - [Installation](#installation)
+    - [Framework Versions](#framework-versions)
     - [Registering the Entra App](#registering-the-entra-app)
     - [Configuring the Mailer](#configuring-the-mailer)
     - [Certificate Authentication](#certificate-authentication)
@@ -45,6 +46,18 @@ The package requires PHP 8.3+ and Laravel 12 or 13. Install it with Composer:
 ```shell
 composer require innoge/laravel-msgraph-mail
 ```
+
+<a name="framework-versions"></a>
+### Framework Versions
+
+The package is also available for [Laravel Rust](https://github.com/InnoGE/laravel-msgraph-mail-rust). Pick the package and version for your framework:
+
+| Framework | Package | Version |
+|---|---|---|
+| Laravel 12, 13 (PHP 8.3+) | [`innoge/laravel-msgraph-mail`](https://github.com/InnoGE/laravel-msgraph-mail) | 3.x |
+| Laravel 11 to 13 (PHP 8.2+) | [`innoge/laravel-msgraph-mail`](https://github.com/InnoGE/laravel-msgraph-mail) | 2.x |
+| Laravel 9.38 to 13 (PHP 8.1+) | [`innoge/laravel-msgraph-mail`](https://github.com/InnoGE/laravel-msgraph-mail) | 1.x |
+| [Laravel Rust](https://laravel.com/rust) 0.1.4+ (Rust 1.99+) | [`innoge-laravel-msgraph-mail`](https://github.com/InnoGE/laravel-msgraph-mail-rust) | 1.x |
 
 <a name="registering-the-entra-app"></a>
 ### Registering the Entra App
