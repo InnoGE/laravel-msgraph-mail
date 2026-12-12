@@ -50,7 +50,7 @@ composer require innoge/laravel-msgraph-mail
 <a name="framework-versions"></a>
 ### Framework Versions
 
-The package is also available for [Laravel Rust](https://github.com/InnoGE/laravel-msgraph-mail-rust). Pick the package and version for your framework:
+The package is also available for [Laravel Rust](https://github.com/InnoGE/laravel-msgraph-mail-rust) and [Laravel Go](https://github.com/InnoGE/laravel-msgraph-mail-go). Pick the package and version for your framework:
 
 | Framework | Package | Version |
 |---|---|---|
@@ -58,6 +58,7 @@ The package is also available for [Laravel Rust](https://github.com/InnoGE/larav
 | Laravel 11 to 13 (PHP 8.2+) | [`innoge/laravel-msgraph-mail`](https://github.com/InnoGE/laravel-msgraph-mail) | 2.x |
 | Laravel 9.38 to 13 (PHP 8.1+) | [`innoge/laravel-msgraph-mail`](https://github.com/InnoGE/laravel-msgraph-mail) | 1.x |
 | [Laravel Rust](https://laravel.com/rust) 0.1.4 to 0.3 (Rust 1.99+) | [`innoge-laravel-msgraph-mail`](https://github.com/InnoGE/laravel-msgraph-mail-rust) | 1.x |
+| [Laravel Go](https://github.com/laravel/go) 0.3 (Go 1.27+) | [`github.com/InnoGE/laravel-msgraph-mail-go`](https://github.com/InnoGE/laravel-msgraph-mail-go) | 0.1.x |
 
 <a name="registering-the-entra-app"></a>
 ### Registering the Entra App
