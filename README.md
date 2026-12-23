@@ -17,6 +17,7 @@
     - [Certificate Authentication](#certificate-authentication)
 - [Sending Mail](#sending-mail)
     - [Saving Mail to Sent Items](#saving-mail-to-sent-items)
+    - [Scheduling Mail](#scheduling-mail)
     - [Large Attachments](#large-attachments)
 - [Using the Graph Client](#using-the-graph-client)
 - [AI Agent Support](#ai-agent-support)
@@ -188,6 +189,28 @@ $mailable->withSymfonyMessage(function (Email $message) {
     $message->getHeaders()->add(new MetadataHeader('save-to-sent-items', 'true'));
 });
 ```
+
+<a name="scheduling-mail"></a>
+### Scheduling Mail
+
+Exchange can hold a message and send it later, so your application doesn't have to keep it around. Pass the time
+through the `deferred-send-time` metadata header, in any format PHP can parse. The package converts it to UTC:
+
+```php
+use Symfony\Component\Mailer\Header\MetadataHeader;
+use Symfony\Component\Mime\Email;
+
+$mailable->withSymfonyMessage(function (Email $message) {
+    $message->getHeaders()->add(new MetadataHeader('deferred-send-time', now()->addHour()->toIso8601String()));
+});
+```
+
+The package sets the [`PidTagDeferredSendTime`](https://learn.microsoft.com/office/client-developer/outlook/mapi/pidtagdeferredsendtime-canonical-property)
+property on the message. The mail waits in the sender's mailbox until it's due, and deleting it there cancels it. A
+time in the past sends the mail right away.
+
+A scheduled mail sent through the draft path (see [Large Attachments](#large-attachments)) stays in "Sent Items" even
+when `save_to_sent_items` is disabled, since it only gets there once Exchange sends it.
 
 <a name="large-attachments"></a>
 ### Large Attachments

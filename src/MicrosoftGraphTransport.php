@@ -2,10 +2,14 @@
 
 namespace InnoGE\LaravelMsGraphMail;
 
+use DateTimeImmutable;
+use DateTimeZone;
+use Exception;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use InnoGE\LaravelMsGraphMail\Exceptions\MissingMailReadWritePermissionException;
+use InvalidArgumentException;
 use LogicException;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
@@ -24,6 +28,8 @@ use Throwable;
 class MicrosoftGraphTransport extends AbstractTransport
 {
     public const SAVE_TO_SENT_ITEMS_METADATA = 'save-to-sent-items';
+
+    public const DEFERRED_SEND_TIME_METADATA = 'deferred-send-time';
 
     protected const SIMPLE_SEND_LIMIT = 3_000_000;
 
@@ -60,6 +66,7 @@ class MicrosoftGraphTransport extends AbstractTransport
 
         $attachments = $this->prepareAttachments($email);
         $saveToSentItems = $this->shouldSaveToSentItems($email);
+        $deferredSendTime = $this->deferredSendTime($email);
 
         $message = [
             'subject' => $email->getSubject(),
@@ -74,6 +81,12 @@ class MicrosoftGraphTransport extends AbstractTransport
             'sender' => $this->transformEmailAddress($envelope->getSender()),
         ];
 
+        if ($deferredSendTime !== null) {
+            $message['singleValueExtendedProperties'] = [
+                ['id' => 'SystemTime 0x3FEF', 'value' => $deferredSendTime],
+            ];
+        }
+
         $from = $envelope->getSender()->getAddress();
         $headers = $this->getInternetMessageHeaders($email);
 
@@ -82,7 +95,8 @@ class MicrosoftGraphTransport extends AbstractTransport
                 $message['internetMessageHeaders'] = $headers;
             }
 
-            $this->sendViaDraft($from, $message, $attachments, $saveToSentItems);
+            // A deferred message only reaches "Sent Items" once Exchange sends it, so it can't be removed here.
+            $this->sendViaDraft($from, $message, $attachments, $saveToSentItems || $deferredSendTime !== null);
 
             return;
         }
@@ -244,6 +258,28 @@ class MicrosoftGraphTransport extends AbstractTransport
         }
 
         return $this->saveToSentItems;
+    }
+
+    /**
+     * The PidTagDeferredSendTime value Exchange holds the message until, in UTC.
+     *
+     * @throws InvalidArgumentException
+     */
+    protected function deferredSendTime(Email $email): ?string
+    {
+        $header = $email->getHeaders()->get('X-Metadata-'.self::DEFERRED_SEND_TIME_METADATA);
+
+        if (! $header instanceof MetadataHeader || blank($header->getValue())) {
+            return null;
+        }
+
+        try {
+            $time = new DateTimeImmutable($header->getValue());
+        } catch (Exception $exception) {
+            throw new InvalidArgumentException('Expected the '.self::DEFERRED_SEND_TIME_METADATA.' metadata to be a valid date and time.', previous: $exception);
+        }
+
+        return $time->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
     }
 
     /**
