@@ -2,6 +2,12 @@
 
 All notable changes to `laravel-msgraph-mail` will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- Schedule mail through the `deferred-send-time` metadata header, which sets Exchange's `PidTagDeferredSendTime` property
+
 ## 3.0.0 - Unreleased
 
 See [UPGRADE.md](UPGRADE.md) for the full migration guide.
