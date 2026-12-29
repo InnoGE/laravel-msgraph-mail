@@ -2,6 +2,12 @@
 
 All notable changes to `laravel-msgraph-mail` will be documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- Warnings of the transport were never logged, because it didn't receive Laravel's logger
+
 ## 3.0.0 - Unreleased
 
 See [UPGRADE.md](UPGRADE.md) for the full migration guide.
