@@ -74,6 +74,13 @@ class MicrosoftGraphTransport extends AbstractTransport
             'sender' => $this->transformEmailAddress($envelope->getSender()),
         ];
 
+        $exchangeHeaders = new ExchangeHeaders($email->getHeaders(), $this->getLogger());
+        $message += array_filter([
+            'importance' => $exchangeHeaders->importance(),
+            'categories' => $exchangeHeaders->categories(),
+            'singleValueExtendedProperties' => $exchangeHeaders->extendedProperties(),
+        ]);
+
         $from = $envelope->getSender()->getAddress();
         $headers = $this->getInternetMessageHeaders($email);
 
@@ -301,7 +308,11 @@ class MicrosoftGraphTransport extends AbstractTransport
                 continue;
             }
 
-            if ($header instanceof HeaderInterface && Str::startsWith($header->getName(), 'X-')) {
+            if (! $header instanceof HeaderInterface || ExchangeHeaders::hasProperty($header->getName())) {
+                continue;
+            }
+
+            if (Str::startsWith($header->getName(), 'X-')) {
                 $headers[] = ['name' => $header->getName(), 'value' => $header->getBodyAsString()];
             }
         }

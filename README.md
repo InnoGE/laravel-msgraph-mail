@@ -17,6 +17,7 @@
     - [Certificate Authentication](#certificate-authentication)
 - [Sending Mail](#sending-mail)
     - [Saving Mail to Sent Items](#saving-mail-to-sent-items)
+    - [Mail Headers](#mail-headers)
     - [Large Attachments](#large-attachments)
 - [Using the Graph Client](#using-the-graph-client)
 - [AI Agent Support](#ai-agent-support)
@@ -188,6 +189,77 @@ $mailable->withSymfonyMessage(function (Email $message) {
     $message->getHeaders()->add(new MetadataHeader('save-to-sent-items', 'true'));
 });
 ```
+
+<a name="mail-headers"></a>
+### Mail Headers
+
+Add headers the way you always do, for example to let mail clients offer an unsubscribe button and to keep
+out-of-office replies away:
+
+```php
+use Illuminate\Mail\Mailables\Headers;
+
+public function headers(): Headers
+{
+    return new Headers(text: [
+        'List-Unsubscribe' => '<mailto:unsubscribe@example.com>',
+        'X-Auto-Response-Suppress' => 'OOF, AutoReply',
+    ]);
+}
+```
+
+The angle brackets around the address are part of the `List-Unsubscribe` format, mail clients ignore the header
+without them ([RFC 2369](https://www.rfc-editor.org/rfc/rfc2369#section-2)).
+
+Set every header this way. The package makes sure it is passed to the Graph API correctly, which works differently for
+two kinds of headers:
+
+- **Headers known to Exchange** are set as a property of the message. The address for `List-Unsubscribe`, for example,
+  is the text property with the ID `0x1045`.
+- **Custom headers** are passed with their name and value.
+
+The difference matters: when a header known to Exchange is passed as a custom header, the Graph API doesn't report an
+error, but the header doesn't arrive. Exchange [only uses the property](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/d296c8c5-27c8-46d4-93a9-4da1d69175cf).
+
+#### Headers Known to Exchange
+
+These headers have a property of their own:
+
+| Purpose | Headers | Microsoft documentation |
+| --- | --- | --- |
+| Mailing lists | `List-Help`, `List-Subscribe`, `List-Unsubscribe` | [List Server Properties](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/5f0772df-5e6f-494f-88b9-c4d435e48651) |
+| Automatic replies | `X-Auto-Response-Suppress`<br>If the mail also has a `Precedence` header, Exchange [changes the value to `All`](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/e489ffaf-19ed-4285-96d9-c31c42cab17f). | [Auto Response Suppress](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/ced68690-498a-4567-9d14-5c01f974d8b1) |
+| Priority | `Importance`, `X-Priority`, `X-MSMail-Priority`, `Priority`<br>One is enough, Laravel's `priority()` sets it for you. If they contradict each other, the first one in this list wins. | [Importance](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/2bb19f1b-b35e-4966-b1cb-1afd044e83ab) |
+| Confidentiality | `Sensitivity` | [Sensitivity](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/cd05d2d7-0f19-482c-9307-b1091e7cf345) |
+| Categories | `Keywords`<br>By default, Exchange removes it from delivered mails, see [`ClearCategories`](https://learn.microsoft.com/powershell/module/exchangepowershell/set-transportconfig#-clearcategories). | [Categories](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/850ce494-8e53-4a3e-bd38-5a122ac180dc) |
+| Follow-up flag | `X-Message-Flag` | [Flag Request](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/ea3c94fb-63f9-4507-bbe0-7f1f8292cea0) |
+| Reply deadline | `Reply-By`<br>Only works together with `X-Message-Flag`. | [ReplyBy Time](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/da90a461-5733-488e-bd52-5e71019e896f) |
+| Conversations | `References`, `In-Reply-To`, `Thread-Index` | [References](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/159208c9-ad2e-4a6f-b922-51ff38906b6b), [In-Reply-To](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/bd5ed444-acdf-4c50-b104-fd7dd07ab533), [Conversation Index](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/1b52b014-af7d-41f8-9dc5-4b0b20294457) |
+| Classification | `X-Microsoft-Classified`, and with the value `true` also `X-Microsoft-Classification`, `X-Microsoft-ClassDesc`, `X-Microsoft-ClassID`, `X-Microsoft-ClassKeep`<br>For classifications [defined by an admin](https://learn.microsoft.com/powershell/module/exchangepowershell/new-messageclassification), independent of `Sensitivity`. In our tests, Exchange removed them from the delivered mail. | [Classification Properties](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/61de06b1-1ecf-4817-b453-46e2bd808ff2) |
+| Voicemail and fax | `X-CallingTelephoneNumber`, `X-VoiceMessageDuration`, `X-VoiceMessageSenderName`, `X-FaxNumberOfPages`, `X-AttachmentOrder`, `X-CallID` | [Unified Messaging Properties](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/6fbd7870-e240-42b5-8634-98b4f1a34658) |
+| Payload | `X-Payload-Provider-GUID`, `X-Payload-Class` | [Payload Properties](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-oxcmail/ae5b359d-05e6-448d-91cf-eb5905161502) |
+
+If one of these headers has a value Exchange doesn't support, the package skips it and logs a warning.
+
+#### Custom Headers
+
+You can send any other header as well, with or without an `X-` prefix:
+
+- a header of your own, such as `X-Order-Number`
+- a standardized header, such as [`List-Id`](https://www.rfc-editor.org/rfc/rfc2919)
+- a header of a mail provider, such as Google's [`Feedback-ID`](https://support.google.com/a/answer/6254652)
+
+There are a few limits:
+
+- **At most five custom headers with an `X-` prefix per mail.** The headers in the table above don't count. With more,
+  the Graph API [rejects the mail](https://learn.microsoft.com/answers/questions/762243/is-there-a-way-to-bypass-the-limit-of-internetmess).
+- **Only use ASCII characters in header values.** Exchange picks one charset for the whole mail, based on its subject
+  and text. In our tests, `ü` arrived as `?` in a header when neither of them contained a special character. In a
+  `mailto:` address, percent-encode it instead: `<mailto:unsubscribe@example.com?subject=K%C3%BCndigung>`.
+- **Some headers can't be set:** `Accept-Language`, `Date`, `Message-ID`, `MIME-Version`, `Received`, `Return-Path`,
+  `Thread-Topic` and all `Content-*` headers except `Content-Language`. In our tests, Exchange dropped them or
+  replaced them with its own. The package leaves them out, and `DKIM-Signature` as well, because Exchange signs the
+  mail itself.
 
 <a name="large-attachments"></a>
 ### Large Attachments

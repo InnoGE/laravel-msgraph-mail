@@ -2,6 +2,13 @@
 
 All notable changes to `laravel-msgraph-mail` will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- Headers such as `List-Unsubscribe`, `X-Auto-Response-Suppress`, `References` and `X-Priority` now reach the recipients. The Graph API ignores them as custom headers, so the package sets the matching message properties instead
+- Custom headers without the `X-` prefix, such as `List-Id`, now reach the recipients
+
 ## 3.0.0 - Unreleased
 
 See [UPGRADE.md](UPGRADE.md) for the full migration guide.
