@@ -67,7 +67,7 @@ Read `references/azure-app-registration.md` when the user needs to create the ap
 - **`save_to_sent_items`** is read from the mailer's own config entry (works with mailers under any key). Per-mailable override: `$mailable->withSymfonyMessage(fn ($m) => $m->getHeaders()->add(new \Symfony\Component\Mailer\Header\MetadataHeader('save-to-sent-items', 'true')))`.
 - The OAuth token is cached per tenant + client for its `expires_in` lifetime minus 60s. **Tokens do not pick up credential or permission changes until refreshed** — run `php artisan cache:clear` after rotating secrets/certificates or granting new Graph permissions.
 - Attachment names use the real filename with extension where the framework exposes one; inline-image content ids are separate and stable.
-- Only custom headers whose name starts with `X-` are forwarded to Graph (Symfony metadata/tag headers excluded); other custom headers are silently dropped. Recipient display names are dropped (only addresses are sent — Microsoft substitutes tenant-known names).
+- Set all mail headers the usual Laravel way. The Graph API ignores headers Exchange has a message property for (`List-Unsubscribe`, `X-Auto-Response-Suppress`, `X-Priority`, `References`, …) when they are passed as custom headers, so the package sets the property instead. All others are passed as custom headers, except for Laravel's mail tags and metadata. Graph rejects a mail with more than five custom `X-` headers. Recipient display names are dropped (only addresses are sent — Microsoft substitutes tenant-known names).
 - The Graph API can be transiently slow or unreachable; queue mail with retries (`$tries`, backoff) rather than sending synchronously in requests.
 
 ## Troubleshooting
