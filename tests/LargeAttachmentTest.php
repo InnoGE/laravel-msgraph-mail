@@ -3,6 +3,7 @@
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use InnoGE\LaravelMsGraphMail\Exceptions\MissingMailReadWritePermissionException;
@@ -139,4 +140,15 @@ it('explains the missing Mail.ReadWrite permission on 403 draft failures', funct
         expect($exception->getMessage())->toContain('Mail.ReadWrite')
             ->and($exception->getPrevious())->toBeInstanceOf(RequestException::class);
     }
+});
+
+it('logs a warning when the sent mail cannot be looked up', function () {
+    configureMicrosoftGraphMailer();
+    $log = Log::spy();
+    Http::fake(['https://graph.microsoft.com/v1.0/users/taylor@laravel.com/mailFolders/sentitems/messages?*' => Http::response(status: 500)]);
+    fakeDraftEndpoints();
+
+    Mail::to('caleb@livewire.com')->send(new TestMailWithLargeAttachment(Str::repeat('L', 4_000_000)));
+
+    $log->shouldHaveReceived('warning')->once()->withArgs(fn (string $message): bool => $message === 'Failed to look up the sent Microsoft Graph message for deletion.');
 });

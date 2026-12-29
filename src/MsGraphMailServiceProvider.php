@@ -11,6 +11,7 @@ use InnoGE\LaravelMsGraphMail\Graph\ClientCertificate;
 use InnoGE\LaravelMsGraphMail\Graph\ClientSecret;
 use InnoGE\LaravelMsGraphMail\Graph\GraphClient;
 use InnoGE\LaravelMsGraphMail\Graph\GraphCredentials;
+use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -33,6 +34,7 @@ class MsGraphMailServiceProvider extends PackageServiceProvider
             return new MicrosoftGraphTransport(
                 new MailApi(new GraphClient($this->credentials($config))),
                 saveToSentItems: filter_var($config['save_to_sent_items'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                logger: $this->app->make(LoggerInterface::class),
             );
         });
     }
