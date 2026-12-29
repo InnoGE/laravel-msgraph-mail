@@ -301,7 +301,7 @@ class MicrosoftGraphTransport extends AbstractTransport
                 continue;
             }
 
-            if ($header instanceof HeaderInterface && Str::startsWith($header->getName(), 'X-')) {
+            if ($header instanceof HeaderInterface && Str::startsWith(Str::lower($header->getName()), 'x-')) {
                 $headers[] = ['name' => $header->getName(), 'value' => $header->getBodyAsString()];
             }
         }
