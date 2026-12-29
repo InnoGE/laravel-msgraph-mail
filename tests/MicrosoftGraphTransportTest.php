@@ -13,6 +13,7 @@ use InnoGE\LaravelMsGraphMail\Tests\Stubs\TestMail;
 use InnoGE\LaravelMsGraphMail\Tests\Stubs\TestMailWithInlineImage;
 use InnoGE\LaravelMsGraphMail\Tests\Stubs\TestMailWithMixedAttachments;
 use InnoGE\LaravelMsGraphMail\Tests\Stubs\TestMailWithMultipleInlineImages;
+use Symfony\Component\Mime\Email;
 
 it('sends html mails with microsoft graph', function () {
     configureMicrosoftGraphMailer();
@@ -490,6 +491,19 @@ test('the configured mail sender can be overwritten', function () {
 
         return true;
     });
+});
+
+it('sends custom headers with a lowercase prefix', function () {
+    configureMicrosoftGraphMailer();
+    Http::fake();
+
+    Mail::to('caleb@livewire.com')->send((new TestMail)->withSymfonyMessage(
+        fn (Email $message) => $message->getHeaders()->addTextHeader('x-custom-header', 'Custom Header')
+    ));
+
+    Http::assertSent(fn (Request $request): bool => $request['message']['internetMessageHeaders'] === [
+        ['name' => 'x-custom-header', 'value' => 'Custom Header'],
+    ]);
 });
 
 it('sends custom mail headers with microsoft graph', function () {

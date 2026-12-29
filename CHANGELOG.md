@@ -2,6 +2,12 @@
 
 All notable changes to `laravel-msgraph-mail` will be documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- Custom headers were dropped when their `X-` prefix was written in lowercase
+
 ## 3.0.0 - Unreleased
 
 See [UPGRADE.md](UPGRADE.md) for the full migration guide.
